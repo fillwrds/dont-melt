@@ -479,6 +479,7 @@ export class Renderer {
       });
       if (i === 2) {
         c.translate(0, -v.r + 4 - v.squash * 6);
+        c.scale(0.92, 0.92);
         drawHat(c, s.recipe, this.t);
       }
       c.restore();

@@ -399,3 +399,13 @@ describe('endless mode', () => {
     expect(g.time).toBeGreaterThan(time);
   });
 });
+
+describe('stars', () => {
+  it('does not count a blown cracker as a melted ball', () => {
+    const g = make();
+    const s = build(g, 2, 3, 'cracker');
+    g.damageBottom(s, 999);
+    expect(g.snowmen).toHaveLength(0);
+    expect(g.ballsLost).toBe(0);
+  });
+});

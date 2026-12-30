@@ -222,12 +222,12 @@ export class AudioEngine {
         this.tone(t + 0.05, hz(n) * 1.5, 0.26, 0.09);
         break;
       }
-      case 'throw': this.noise(t, 0.1, 0.13, 'bandpass', 700 * v, 1700, 1.4); break;
+      case 'throw': this.noise(t, 0.1, 0.42, 'bandpass', 700 * v, 1700, 1.4); break;
       case 'icicle': this.tone(t, 1900 * v, 0.09, 0.07, 'triangle', 3100); break;
       case 'lob': this.tone(t, 260 * v, 0.2, 0.13, 'sine', 560); break;
       case 'splat': this.noise(t, 0.11, 0.24, 'lowpass', 1800 * v, 420); break;
       case 'bite': this.noise(t, 0.16, 0.12, 'highpass', 2600, 5200); break;
-      case 'wind': this.noise(t, 0.55, 0.1, 'bandpass', 520, 1300, 2.2); break;
+      case 'wind': this.noise(t, 0.55, 0.26, 'bandpass', 520, 1300, 2.2); break;
       case 'lost':
         this.noise(t, 0.32, 0.4, 'lowpass', 1300, 170);
         this.tone(t, 420, 0.3, 0.17, 'triangle', 140);

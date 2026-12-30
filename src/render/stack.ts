@@ -15,6 +15,7 @@ export function drawStack(c: Ctx, balls: readonly BallId[], recipe: RecipeId | n
     drawBall(c, { type, r: BALL_R[i]!, top: i === top, health: 1, mood, t, seed, kick: i === top ? kick : 0 });
     if (i === 2) {
       c.translate(0, -BALL_R[2] + 4);
+      c.scale(0.92, 0.92);
       drawHat(c, recipe, t);
     }
     c.restore();

@@ -14,6 +14,6 @@ export function cellAt(x: number, y: number): { row: number; col: number } | nul
   return col >= 0 && col < COLS && row >= 0 && row < ROWS ? { row, col } : null;
 }
 
-export const BALL_R = [27, 23, 20] as const;
+export const BALL_R = [26, 21.5, 18.5] as const;
 /** Centre of the ball above the ground for each floor. */
-export const BALL_Y = [25, 62, 95] as const;
+export const BALL_Y = [24, 58, 88] as const;

@@ -334,7 +334,7 @@ export class Game {
 
   spawn(type: EnemyId, row: number, x = SPAWN_X): Enemy {
     const def = ENEMIES[type];
-    const scale = this.level.endless ? 1.075 ** Math.max(0, this.waveIndex - 4) : 1;
+    const scale = this.level.endless ? 1.1 ** Math.max(0, this.waveIndex - 4) : 1;
     const at = def.boss ? clamp(row, 1, 3) : row;
     const e: Enemy = {
       uid: this.uid(),
@@ -568,7 +568,7 @@ export class Game {
     ball.hp -= damage;
     if (ball.hp > 0) return;
     s.balls.splice(index, 1);
-    this.ballsLost++;
+    if (ball.type !== 'cracker') this.ballsLost++;
     const nesting = s.recipe === 'matryoshka';
     this.emit({ type: 'lost', ball: ball.type, row: s.row, col: s.col, index });
     this.afterLoss(s);
