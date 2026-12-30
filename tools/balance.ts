@@ -4,7 +4,7 @@ import { modsFrom, UPGRADES } from '../src/sim/data';
 import { Game } from '../src/sim/game';
 import { endlessLevel, LEVELS, unlockedBalls } from '../src/sim/levels';
 import type { LevelDef } from '../src/sim/types';
-import { Bot } from './bot';
+import { Bot } from '../src/sim/bot';
 
 /**
  * npm run balance [seeds] [scale]: each level runs in its own process, several at a time.

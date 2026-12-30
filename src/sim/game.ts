@@ -859,7 +859,7 @@ export class Game {
   fire(kind: ShotKind, row: number, x: number, power: number, level: number, high = false, bonus = 1): Shot {
     const shot: Shot = { uid: this.uid(), kind, row, x, fromX: x, toX: x, t: 0, power, base: power, high, level, hit: [], bonus };
     this.shots.push(shot);
-    this.emit({ type: 'shoot', kind, row, x });
+    this.emit({ type: 'shoot', kind, row, x, level });
     return shot;
   }
 

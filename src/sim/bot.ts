@@ -1,7 +1,7 @@
-import { BALLS, ENEMIES } from '../src/sim/data';
-import type { Game } from '../src/sim/game';
-import { Rng } from '../src/sim/rng';
-import { COLS, type BallId, type Snowman } from '../src/sim/types';
+import { BALLS, ENEMIES } from './data';
+import type { Game } from './game';
+import { Rng } from './rng';
+import { COLS, type BallId, type Snowman } from './types';
 
 /**
  * A plain player for balance checks: thinks every `react` seconds, misses some flakes,

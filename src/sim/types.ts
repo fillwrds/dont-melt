@@ -192,7 +192,7 @@ export interface LevelDef {
 export type GameEvent =
   | { type: 'place'; ball: BallId; row: number; col: number; level: number }
   | { type: 'recipe'; id: RecipeId; row: number; col: number }
-  | { type: 'shoot'; kind: ShotKind; row: number; x: number }
+  | { type: 'shoot'; kind: ShotKind; row: number; x: number; level: number }
   | { type: 'wind'; row: number; col: number; level: number }
   | { type: 'hit'; kind: ShotKind | 'wind' | 'touch' | 'mower' | 'blast'; row: number; x: number; damage: number; enemy: number }
   | { type: 'splat'; kind: ShotKind; row: number; x: number }
