@@ -9,7 +9,7 @@ async function open(done, recipes = all) {
   p.setDefaultTimeout(4000);
   p.on('console', (m) => m.type() === 'error' && console.log('console:', m.text()));
   p.on('pageerror', (e) => console.log('pageerror:', e.message, e.stack));
-  await p.addInitScript((s) => localStorage.getItem('dont-melt') ?? localStorage.setItem('dont-melt', s), JSON.stringify({ version: 1, done, stars: {}, recipes, upgrades: [], endlessBest: 0, lang: 'ru', sfx: true, music: true }));
+  await p.addInitScript((s) => localStorage.getItem('dont-melt') ?? localStorage.setItem('dont-melt', s), JSON.stringify({ version: 1, done, stars: {}, recipes, upgrades: [], endlessBest: 0, lang: 'uk', sfx: true, music: true }));
   await p.goto(url);
   await p.waitForSelector('.menu');
   return p;

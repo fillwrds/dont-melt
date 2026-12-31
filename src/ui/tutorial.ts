@@ -78,7 +78,7 @@ export class Tutorial {
     if (!s) return tool.kind === 'ball' ? { id: 'place', at: cell(2, 0), hold: true } : { id: 'pick', at: cardAt, hold: true };
     if (this.flakesTaken < 3) {
       const f = g.flakes.find((o) => o.life < 11.4);
-      return f ? { id: 'flakes', at: { x: px(f.x), y: py(f.y) - 62 }, hold: true } : null;
+      return f ? { id: g.autoCollect ? 'flakesAuto' : 'flakes', at: { x: px(f.x), y: py(f.y) - 62 }, hold: true } : null;
     }
     if (g.snowmen.every((o) => o.balls.length < 2)) {
       if (g.snow < 100) return null;

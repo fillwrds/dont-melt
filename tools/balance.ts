@@ -20,6 +20,7 @@ function play(level: LevelDef, react: number, limit = 1500, stars = 0) {
   let left = stars;
   for (const u of UPGRADES) if (u.cost <= left) (left -= u.cost), bought.push(u.id);
   const g = new Game(level, modsFrom(bought as never));
+  g.autoCollect = true;
   const bot = new Bot(g, react);
   while (g.status === 'playing' && g.time < limit) {
     g.step(DT);

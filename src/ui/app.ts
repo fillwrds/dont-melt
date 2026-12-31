@@ -8,7 +8,7 @@ import { endlessLevel, LEVELS, unlockedBalls } from '../sim/levels';
 import type { BallId, BoonId, GameEvent, LevelDef, RecipeId } from '../sim/types';
 import { h, setText } from './dom';
 import { Hud, type Tool } from './hud';
-import { guessLang, setLang, T } from './i18n';
+import { pickLang, setLang, T, type Lang } from './i18n';
 import { recipeIcon, stackIcon } from './pictures';
 import { loadSave, storeSave } from './save';
 import * as screens from './screens';
@@ -51,7 +51,7 @@ export class App {
     this.renderer = new Renderer(canvas);
     this.audio.sfxOn = this.save.sfx;
     this.audio.musicOn = this.save.music;
-    setLang(this.save.lang ?? guessLang());
+    setLang(pickLang(this.save.lang, navigator.language));
   }
 
   start(): void {
@@ -448,6 +448,7 @@ export class App {
     this.renderer.reset();
     this.level = level;
     const g = new Game(level, modsFrom(this.save.upgrades));
+    g.autoCollect = this.save.autoCollect;
     this.game = g;
     this.paused = false;
     this.acc = 0;
@@ -550,7 +551,7 @@ export class App {
     else this.showMap();
   }
 
-  setLang(next: 'ru' | 'en'): void {
+  setLang(next: Lang): void {
     this.save.lang = next;
     this.store();
     setLang(next);
@@ -558,8 +559,9 @@ export class App {
     this.showMenu();
   }
 
-  setSound(kind: 'sfx' | 'music', on: boolean): void {
+  setOption(kind: 'sfx' | 'music' | 'autoCollect', on: boolean): void {
     this.save[kind] = on;
+    if (this.game && !this.bot) this.game.autoCollect = this.save.autoCollect;
     this.audio.sfxOn = this.save.sfx;
     this.audio.musicOn = this.save.music;
     this.audio.apply();

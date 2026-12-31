@@ -1,5 +1,6 @@
 import type { UpgradeId } from '../sim/data';
 import type { RecipeId } from '../sim/types';
+import type { Lang } from './i18n';
 
 export interface SaveData {
   version: 1;
@@ -9,7 +10,9 @@ export interface SaveData {
   recipes: RecipeId[];
   upgrades: UpgradeId[];
   endlessBest: number;
-  lang: 'ru' | 'en' | null;
+  lang: Lang | null;
+  /** Snowflakes fly to the counter without a touch. */
+  autoCollect: boolean;
   sfx: boolean;
   music: boolean;
 }
@@ -17,7 +20,7 @@ export interface SaveData {
 const KEY = 'dont-melt';
 
 export const freshSave = (): SaveData => ({
-  version: 1, done: 0, stars: {}, recipes: [], upgrades: [], endlessBest: 0, lang: null, sfx: true, music: true,
+  version: 1, done: 0, stars: {}, recipes: [], upgrades: [], endlessBest: 0, lang: null, autoCollect: true, sfx: true, music: true,
 });
 
 /** Storage may be blocked (private mode, sandboxed frame): the game must still run. */

@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Не растай! · Don't Melt!",
+  "short_name": "Не растай!",
+  "description": "Stack snowmen, find recipes and save the New Year's tree from the thaw.",
+  "lang": "be",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#1c2853",
+  "theme_color": "#1c2853",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

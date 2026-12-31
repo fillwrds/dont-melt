@@ -409,3 +409,29 @@ describe('stars', () => {
     expect(g.ballsLost).toBe(0);
   });
 });
+
+describe('snowflakes', () => {
+  it('collects every flake by itself when auto collect is on', () => {
+    const g = make({ startSnow: 0, skyEvery: 5 });
+    g.autoCollect = true;
+    run(g, 20);
+    expect(g.snow).toBeGreaterThanOrEqual(50);
+  });
+
+  it('leaves flakes on the ground when auto collect is off', () => {
+    const g = make({ startSnow: 0, skyEvery: 5 });
+    g.autoCollect = false;
+    run(g, 20);
+    expect(g.snow).toBe(0);
+    expect(g.flakes.length).toBeGreaterThan(0);
+  });
+
+  it('pays back a snow sunflower on its own', () => {
+    const g = make({ startSnow: 50 });
+    g.autoCollect = true;
+    build(g, 2, 0, 'flake');
+    expect(g.snow).toBe(0);
+    run(g, 45);
+    expect(g.snow).toBeGreaterThanOrEqual(50);
+  });
+});

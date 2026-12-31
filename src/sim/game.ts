@@ -71,6 +71,8 @@ export class Game {
   ballsLost = 0;
   mowersUsed = 0;
   kills = 0;
+  /** Player setting: landed flakes are taken without a touch. */
+  autoCollect = false;
 
   private pending: { at: number; type: EnemyId; row: number }[] = [];
   private events: GameEvent[] = [];
@@ -962,7 +964,7 @@ export class Game {
     for (const f of [...this.flakes]) {
       if (f.y < f.landY) f.y = Math.min(f.landY, f.y + 0.75 * dt);
       else f.life -= dt;
-      if (f.auto && f.life < 10.2) this.collect(f.uid);
+      if ((f.auto || this.autoCollect) && f.life < 10.2) this.collect(f.uid);
       else if (f.life <= 0) this.flakes = this.flakes.filter((o) => o !== f);
     }
   }

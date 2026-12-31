@@ -8,7 +8,7 @@ async function open(name, done, ctx = {}, over = {}) {
   p.setDefaultTimeout(4000);
   p.on('console', (m) => m.type() === 'error' && console.log(name, 'console:', m.text()));
   p.on('pageerror', (e) => console.log(name, 'pageerror:', e.message, e.stack));
-  await p.addInitScript((s) => localStorage.getItem('dont-melt') ?? localStorage.setItem('dont-melt', s), JSON.stringify({ version: 1, done, stars: {}, recipes: [], upgrades: [], endlessBest: 0, lang: 'ru', sfx: true, music: true, ...over }));
+  await p.addInitScript((s) => localStorage.getItem('dont-melt') ?? localStorage.setItem('dont-melt', s), JSON.stringify({ version: 1, done, stars: {}, recipes: [], upgrades: [], endlessBest: 0, lang: 'be', sfx: true, music: true, ...over }));
   await p.goto(url);
   await p.waitForSelector('.menu');
   return p;
@@ -85,6 +85,12 @@ const tests = {
     });
     console.log('sound peaks', JSON.stringify(r));
   },
+  async autoCollect() {
+    const p = await open('autoCollect', 3); await p.click('.btn.big'); await p.click('.btn.big');
+    const r = await p.evaluate(() => { const g = app.game; const run = () => { g.flakes = []; const s = g.snow; for (let i = 0; i < 60 * 25; i++) { g.step(1 / 60); g.drain(); } return g.snow - s; }; const on = run(); app.setOption('autoCollect', false); return { on, off: run() }; });
+    console.log('auto collect: snow with it', r.on, 'without it', r.off);
+  },
+  async ukrainian() { const p = await open('ukrainian', 9, {}, { lang: 'uk' }); await shot(p, 'uk-menu'); await p.click('text=Альбом'); await p.waitForTimeout(400); await shot(p, 'uk-album'); await p.click('text=Кульки'); await p.waitForTimeout(200); await shot(p, 'uk-balls'); },
   async english() { const p = await open('english', 9, {}, { lang: 'en' }); await shot(p, 'english'); await p.click('text=Workshop'); await p.waitForTimeout(400); await shot(p, 'workshop'); },
 };
 await Promise.all(Object.entries(tests).map(async ([n, f]) => { try { await f(); } catch (e) { console.log(n, 'FAILED', e.message.split('\n')[0]); } }));

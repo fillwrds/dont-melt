@@ -160,11 +160,12 @@ export function drawBall(c: Ctx, o: BallLook): void {
   c.save();
   c.scale(k, k);
   if (o.type === 'icicle') drawIcicles(c, o.kick);
+  if (o.type === 'flake') drawPetals(c, o);
   if (o.type === 'roller') drawArm(c, -1, o.kick);
   if (o.type === 'flake' && o.glow) {
     c.globalAlpha = o.glow * 0.6;
-    circle(c, 0, 0, 44);
-    c.fillStyle = rgrad(c, 0, 0, 44, '#ffffff', 'rgba(200,205,255,.6)', 'rgba(200,205,255,0)');
+    circle(c, 0, 0, 54);
+    c.fillStyle = rgrad(c, 0, 0, 54, '#ffffff', 'rgba(255,240,170,.7)', 'rgba(255,240,170,0)');
     c.fill();
     c.globalAlpha = 1;
   }
@@ -204,6 +205,25 @@ export function drawBall(c: Ctx, o: BallLook): void {
   c.restore();
 }
 
+/** Golden petals: the ball that makes snowflakes must read as a sunflower. */
+function drawPetals(c: Ctx, o: BallLook): void {
+  const grow = 1 + (o.glow ?? 0) * 0.1 + o.kick * 0.15;
+  c.save();
+  c.rotate(Math.sin(o.t * 1.4 + o.seed) * 0.09);
+  c.scale(grow, grow);
+  sprite(c, 'petals', 48, (g) => {
+    for (const [n, shift, len, color] of [[12, 0.5, 44, '#f0a21e'], [12, 0, 42, '#ffd23f']] as const)
+      for (let i = 0; i < n; i++) {
+        g.save();
+        g.rotate(((i + shift) * TAU) / n);
+        ellipse(g, len - 13, 0, 13, 6.6);
+        ink(g, color, 2.2);
+        g.restore();
+      }
+  });
+  c.restore();
+}
+
 function drawArm(c: Ctx, side: number, kick: number): void {
   const swing = side > 0 ? -kick * 1.5 : kick * 0.5;
   c.save();
@@ -239,7 +259,7 @@ function drawFace(c: Ctx, o: BallLook): void {
   const dark = o.type === 'coal';
   const eye = dark ? '#ffcf5e' : INK;
   const worried = o.mood === 'worried';
-  const happy = o.mood === 'happy';
+  const happy = o.mood === 'happy' || (o.type === 'flake' && o.mood === 'calm');
   const ex = 5;
   c.lineCap = 'round';
   for (const x of [ex - 9, ex + 9]) {

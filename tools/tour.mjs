@@ -2,7 +2,7 @@
 import { chromium } from 'playwright-core';
 const url = process.argv[2] ?? 'http://localhost:5199/';
 const b = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--autoplay-policy=no-user-gesture-required'] });
-const save = (over) => JSON.stringify({ version: 1, done: 0, stars: {}, recipes: [], upgrades: [], endlessBest: 0, lang: 'ru', sfx: true, music: true, ...over });
+const save = (over) => JSON.stringify({ version: 1, done: 0, stars: {}, recipes: [], upgrades: [], endlessBest: 0, lang: 'be', sfx: true, music: true, ...over });
 const mid = { done: 9, stars: { '1-1': 3, '1-2': 3, '1-3': 2, '1-4': 3, '1-5': 2, '2-1': 1, '2-2': 3, '2-3': 2, '2-4': 2 }, recipes: ['classic', 'avalanche', 'matryoshka'], upgrades: ['pantry'], endlessBest: 17 };
 async function open(over, size = { width: 1280, height: 720 }) {
   const p = await b.newPage({ viewport: size });
@@ -41,11 +41,11 @@ await Promise.all([
     await p.click('text=Альбом');
     await p.waitForTimeout(400);
     await shot(p, 'album');
-    await p.click('text=Горячие');
+    await p.click('text=Гарачыя');
     await p.waitForTimeout(200);
     await shot(p, 'enemies');
     await p.click('text=Назад');
-    await p.click('text=Мастерская');
+    await p.click('text=Майстэрня');
     await p.waitForTimeout(400);
     await shot(p, 'workshop');
   })(),

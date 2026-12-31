@@ -2,9 +2,10 @@ import { BALL_ORDER, ENEMY_ORDER, RECIPE_ORDER, RECIPES, UPGRADES } from '../sim
 import type { Game } from '../sim/game';
 import { ENDLESS_AFTER, LEVELS, unlockedBalls } from '../sim/levels';
 import type { BoonId, LevelDef } from '../sim/types';
+import { canInstall, install, onInstallChange } from '../pwa';
 import type { App } from './app';
 import { h } from './dom';
-import { lang, T } from './i18n';
+import { LANG_NAMES, lang, T, type Lang } from './i18n';
 import { ballIcon, enemyIcon, lockIcon, recipeIcon, stackIcon, starIcon } from './pictures';
 import { freshSave, totalStars } from './save';
 
@@ -22,13 +23,13 @@ const header = (app: App, title: string, extra: HTMLElement | null, back: () => 
 const starCount = (n: number) => h('div.count', {}, starIcon(26, true), h('b', {}, String(n)));
 
 const toggles = (app: App) => {
-  const make = (kind: 'sfx' | 'music', label: string) => {
-    const el = h('button.toggle', { onclick: () => { app.setSound(kind, !app.save[kind]); app.audio.sfx('click'); paint(); } }, label);
+  const make = (kind: 'sfx' | 'music' | 'autoCollect', label: string) => {
+    const el = h('button.toggle', { onclick: () => { app.setOption(kind, !app.save[kind]); app.audio.sfx('click'); paint(); } }, label);
     const paint = () => el.classList.toggle('on', app.save[kind]);
     paint();
     return el;
   };
-  return h('div.toggles', {}, make('sfx', T.sound), make('music', T.music));
+  return h('div.toggles', {}, make('sfx', T.sound), make('music', T.music), make('autoCollect', T.autoCollect));
 };
 
 // ------------------------------------------------------------------ menus
@@ -37,6 +38,10 @@ export function menu(app: App): HTMLElement {
   const endlessOpen = app.save.done >= ENDLESS_AFTER;
   const next = LEVELS[Math.min(app.save.done, LEVELS.length - 1)]!;
   const fresh = app.save.done === 0;
+  const installButton = button(app, T.install, () => void install(), '.install');
+  const refresh = () => installButton.toggleAttribute('hidden', !canInstall());
+  onInstallChange(refresh);
+  refresh();
   return h(
     'div.screen.menu',
     {},
@@ -58,8 +63,9 @@ export function menu(app: App): HTMLElement {
     h(
       'div.corner',
       {},
+      installButton,
       toggles(app),
-      h('button.toggle.on', { onclick: () => app.setLang(lang === 'ru' ? 'en' : 'ru') }, lang === 'ru' ? 'English' : 'Русский'),
+      h('div.toggles', {}, ...(['be', 'uk', 'en'] as Lang[]).map((id) => h(`button.toggle${id === lang ? '.on' : ''}`, { lang: id, onclick: () => app.setLang(id) }, LANG_NAMES[id]))),
     ),
   );
 }
@@ -176,7 +182,7 @@ export function workshop(app: App): HTMLElement {
         reset.textContent = T.resetAsk;
         return;
       }
-      app.save = { ...freshSave(), lang: app.save.lang, sfx: app.save.sfx, music: app.save.music };
+      app.save = { ...freshSave(), lang: app.save.lang, autoCollect: app.save.autoCollect, sfx: app.save.sfx, music: app.save.music };
       app.store();
       app.showMenu();
     },
