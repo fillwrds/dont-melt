@@ -236,6 +236,14 @@ body[data-screen='menu'] .over::before { background: linear-gradient(90deg, rgba
 .present p { font-size: 17px; line-height: 1.3; }
 
 @media (hover: none) { .card kbd, .tool kbd, .snap small, .about { display: none; } }
+.snap .tv { display: none; }
+body.remote { cursor: none; }
+body.remote .snap small, body.remote .snap .tv { display: inline; }
+body.remote .snap .keys, body.remote .card kbd, body.remote .tool kbd { display: none; }
+body.remote button:focus { outline: 5px solid var(--gold); outline-offset: 4px; }
+.aim { outline: 5px solid var(--gold); outline-offset: 3px; }
+body.remote .about { transition: none; }
+body.remote .aim .about { display: block; opacity: 1; }
 #rotate { display: none; }
 @media (orientation: portrait) and (max-width: 700px) {
   #rotate { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: var(--night); color: #fff; font-size: 22px; font-weight: 700; text-align: center; }

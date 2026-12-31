@@ -17,6 +17,13 @@ export interface HudActions {
   speed(): void;
 }
 
+/** What a TV remote can point at in the top bar, from left to right. */
+export type Target = { el: HTMLElement } & (
+  | { kind: 'card'; ball: BallId }
+  | { kind: 'belt'; uid: number }
+  | { kind: 'broom' | 'snap' | 'speed' | 'pause' }
+);
+
 /** Cards, counters and bars over the field. Rebuilt for every level, then only patched. */
 export class Hud {
   readonly root = h('div.hud');
@@ -28,6 +35,8 @@ export class Hud {
   private belt: HTMLElement | null = null;
   private beltItems = new Map<number, HTMLElement>();
   private speedButton: HTMLElement;
+  private pauseButton: HTMLElement;
+  private aimed: HTMLElement | null = null;
   private bar = h('i');
   private barHead: HTMLElement;
   private barBox: HTMLElement;
@@ -64,10 +73,10 @@ export class Hud {
       });
     }
     this.broomButton = h('button.tool', { onclick: () => actions.broom(), title: T.broom }, broomIcon(46), h('kbd', {}, 'Q'));
-    this.snapButton = h('button.snap', { onclick: () => actions.snap() }, h('i.mercury'), h('b', {}, T.snap), h('small', {}, T.snapHint));
+    this.snapButton = h('button.snap', { onclick: () => actions.snap() }, h('i.mercury'), h('b', {}, T.snap), h('small', {}, h('span.keys', {}, T.snapHint), h('span.tv', {}, '▼ + OK')));
     if (level.noSnap) this.snapButton.style.display = 'none';
     this.speedButton = h('button.round.speed', { onclick: () => actions.speed(), title: `${T.speed} (F)` }, '×1');
-    const pause = h('button.round', { onclick: () => actions.pause(), title: `${T.pause} (P)` }, h('i.bars'));
+    this.pauseButton = h('button.round', { onclick: () => actions.pause(), title: `${T.pause} (P)` }, h('i.bars'));
     this.barHead = h('div.head', {}, enemyIcon('candle', 26, 34));
     this.barBox = h('div.bar', {}, this.bar, this.barHead);
     if (level.endless) this.barBox.style.display = 'none';
@@ -77,11 +86,31 @@ export class Hud {
       });
     this.bossBox = h('div.bossbar', { style: 'display:none' }, this.bossName, h('div', {}, this.bossFill));
     this.root.append(
-      h('div.top', {}, this.snowBox, deck, this.broomButton, this.snapButton, h('div.right', {}, this.speedButton, pause)),
+      h('div.top', {}, this.snowBox, deck, this.broomButton, this.snapButton, h('div.right', {}, this.speedButton, this.pauseButton)),
       h('div.bottom', {}, this.waveText, this.barBox),
       this.bossBox,
       this.hint,
     );
+  }
+
+  targets(g: Game): Target[] {
+    const cards: Target[] = g.level.conveyor
+      ? g.belt.flatMap(({ uid }) => (this.beltItems.has(uid) ? [{ kind: 'belt' as const, uid, el: this.beltItems.get(uid)! }] : []))
+      : [...this.cards].map(([ball, el]) => ({ kind: 'card' as const, ball, el }));
+    return [
+      ...cards,
+      { kind: 'broom', el: this.broomButton },
+      ...(g.level.noSnap ? [] : [{ kind: 'snap' as const, el: this.snapButton }]),
+      { kind: 'speed', el: this.speedButton },
+      { kind: 'pause', el: this.pauseButton },
+    ];
+  }
+
+  aim(el: HTMLElement | null): void {
+    if (el === this.aimed) return;
+    this.aimed?.classList.remove('aim');
+    el?.classList.add('aim');
+    this.aimed = el;
   }
 
   setSpeed(n: number): void {

@@ -74,8 +74,8 @@ export class Renderer {
     this.c = canvas.getContext('2d', { alpha: false })!;
   }
 
-  resize(width: number, height: number): void {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  resize(width: number, height: number, quality = 1): void {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2) * quality;
     const fit = Math.min(width / STAGE.w, height / STAGE.h);
     this.canvas.width = Math.round(width * dpr);
     this.canvas.height = Math.round(height * dpr);
@@ -392,15 +392,15 @@ export class Renderer {
   }
 
   private drawPointerCell(c: Ctx, game: Game, p: Pointer): void {
-    if (p.tool === 'none' || p.row < 0 || !game.level.rows.includes(p.row)) return;
+    if (p.row < 0 || !game.level.rows.includes(p.row)) return;
     const { x, y, cw, ch } = BOARD;
     c.fillStyle = 'rgba(255,255,255,.16)';
     c.fillRect(x, y + p.row * ch, cw * COLS, ch);
     c.fillRect(x + p.col * cw, y, cw, ch * ROWS);
     rr(c, x + p.col * cw + 3, y + p.row * ch + 3, cw - 6, ch - 6, 12);
     c.lineWidth = 4;
-    c.strokeStyle = p.tool === 'broom' ? '#ffd65c' : p.ok ? '#4fd08a' : '#ff5a6e';
-    c.setLineDash([12, 8]);
+    c.strokeStyle = p.tool === 'ball' ? (p.ok ? '#4fd08a' : '#ff5a6e') : '#ffd65c';
+    if (p.tool !== 'none') c.setLineDash([12, 8]);
     c.lineDashOffset = -this.t * 30;
     c.stroke();
     c.setLineDash([]);

@@ -19,7 +19,7 @@ You stop them with snowmen.
 - **The field melts.** Enemies turn snow into puddles, where you cannot build. Then **Cold Snap** freezes everyone who stands in a puddle, and frozen enemies break into pieces that hurt their neighbours.
 - **Three floors.** Only a shooter on the third floor, a mandarin or wind can reach a flying lantern.
 
-15 levels in 3 worlds, 2 bosses, conveyor levels, 7 upgrades for stars, and the endless Polar Night with a gift after every third wave. Belarusian, Ukrainian and English. Mouse, keyboard and touch.
+15 levels in 3 worlds, 2 bosses, conveyor levels, 7 upgrades for stars, and the endless Polar Night with a gift after every third wave. Belarusian, Ukrainian and English. Mouse, keyboard, touch and TV remote.
 
 ## Install on a phone
 
@@ -48,6 +48,19 @@ npm run build    # one file: dist/index.html, opens without a server
 | Speed ×1 / ×2 / ×3 | button | `F` |
 | Pause | button | `P` or `Esc` |
 
+## Play on a TV
+
+Arrows, OK and Back are enough. Tested with key presses in a browser, sized like an Android TV box.
+
+| Remote | In a fight | In menus |
+| --- | --- | --- |
+| Arrows | move over the field; Up from the first row goes to the cards | move between buttons |
+| OK | take a card, put a ball; with empty hands goes to the cards | press |
+| Down from the last row | goes to a full Cold Snap | |
+| Back | drop the card, then pause | one screen back |
+
+Play/Pause, Fast Forward (speed) and digits (cards) work too if the remote has them. On a slow box the game lowers the picture resolution by itself.
+
 ## How it is made
 
 TypeScript and Canvas 2D, no game engine and no asset files: every picture is drawn and every sound is synthesised by code. The only runtime dependency is the Rubik font.
@@ -69,6 +82,7 @@ npm run balance          # the bot plays every level, about 10 s
 npm run dev -- --port 5199 &
 node tools/play.mjs      # level 1-1 with real clicks, later levels with the bot
 node tools/check.mjs     # touch, drag, pause, gifts, loss, final, sound level
+node tools/remote.mjs    # TV remote keys only, slow device
 node tools/pwa.mjs       # after a build: install and offline play
 ```
 

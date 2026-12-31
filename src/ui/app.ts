@@ -3,13 +3,15 @@ import { Renderer, type Pointer } from '../render/renderer';
 import { cellAt, px, py, STAGE } from '../render/layout';
 import { Bot } from '../sim/bot';
 import { BALL_ORDER, ENEMIES, modsFrom, RECIPES } from '../sim/data';
-import { Game } from '../sim/game';
+import { FULL_CHARGE, Game } from '../sim/game';
 import { endlessLevel, LEVELS, unlockedBalls } from '../sim/levels';
-import type { BallId, BoonId, GameEvent, LevelDef, RecipeId } from '../sim/types';
+import { COLS, type BallId, type BoonId, type GameEvent, type LevelDef, type RecipeId } from '../sim/types';
 import { h, setText } from './dom';
-import { Hud, type Tool } from './hud';
+import { Hud, type Target, type Tool } from './hud';
 import { pickLang, setLang, T, type Lang } from './i18n';
 import { recipeIcon, stackIcon } from './pictures';
+import { QualityGuard } from './quality';
+import { nearest, remoteKey, type Direction, type RemoteKey } from './remote';
 import { loadSave, storeSave } from './save';
 import * as screens from './screens';
 import { Tutorial } from './tutorial';
@@ -46,6 +48,13 @@ export class App {
   private toastBox = h('div.toast');
   private banner = h('div.banner');
   private toastTimer = 0;
+  private quality = new QualityGuard();
+  /** Arrow keys are in use: a TV remote or a keyboard. The pointer switches it off. */
+  private remote = false;
+  private zone: 'field' | 'bar' = 'bar';
+  private cursor = { row: 2, col: 0 };
+  private aimAt = 0;
+  private introEndless = false;
 
   constructor(private canvas: HTMLCanvasElement, private stage: HTMLElement) {
     this.renderer = new Renderer(canvas);
@@ -70,6 +79,10 @@ export class App {
       this.setTool({ kind: 'none' });
     });
     window.addEventListener('keydown', (e) => this.onKey(e));
+    window.addEventListener('popstate', () => {
+      if (this.back()) this.guardBack();
+    });
+    for (const type of ['pointerup', 'keyup']) window.addEventListener(type, () => this.guardBack());
     document.addEventListener('visibilitychange', () => {
       this.audio.hidden(document.hidden);
       if (document.hidden) this.pause();
@@ -88,7 +101,7 @@ export class App {
   private resize(): void {
     const w = window.innerWidth;
     const hh = window.innerHeight;
-    this.renderer.resize(w, hh);
+    this.renderer.resize(w, hh, this.quality.level);
     this.scale = Math.min(w / STAGE.w, hh / STAGE.h);
     this.stage.style.transform = `translate(${(w - STAGE.w * this.scale) / 2}px, ${(hh - STAGE.h * this.scale) / 2}px) scale(${this.scale})`;
   }
@@ -103,6 +116,7 @@ export class App {
   // ---------------------------------------------------------------- loop
 
   private frame(now: number): void {
+    if (this.quality.push(now - this.last)) this.resize();
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     const live = !!this.game && !this.paused && !(this.tutorial?.waiting ?? false);
@@ -110,6 +124,8 @@ export class App {
     const pointer = this.pointer();
     this.renderer.draw(this.game, pointer, dt, !this.paused);
     if (this.game && this.hud) {
+      const aiming = this.remote && this.canAct && this.zone === 'bar';
+      this.hud.aim(aiming ? this.target().el : null);
       this.hud.update(this.game, this.tool, this.hover, dt);
       this.updateTip(this.paused ? 0 : dt);
     }
@@ -149,6 +165,7 @@ export class App {
     const base = { row, col, x: this.mouse.x, y: this.mouse.y };
     if (this.tool.kind === 'ball') return { ...base, tool: 'ball', ball: this.tool.ball, ok: g.canStand(row, col) === 'ok' };
     if (this.tool.kind === 'broom') return { ...base, tool: 'broom', ok: !!g.snowmanAt(row, col) };
+    if (this.remote && this.zone === 'field') return { ...base, tool: 'none', ok: true };
     return null;
   }
 
@@ -309,6 +326,7 @@ export class App {
   }
 
   private onDown(e: PointerEvent): void {
+    this.setRemote(false);
     this.onMove(e);
     if (e.button !== 0 || !this.canAct) return;
     if (this.tool.kind === 'none') return;
@@ -325,6 +343,9 @@ export class App {
   }
 
   private onMove(e: PointerEvent): void {
+    // Browsers repeat the event under a still pointer when the page changes below it.
+    if (this.remote && !e.movementX && !e.movementY) return;
+    this.setRemote(false);
     this.mouse = this.toStage(e);
     this.hover = cellAt(this.mouse.x, this.mouse.y);
     const g = this.game;
@@ -334,12 +355,13 @@ export class App {
   }
 
   private onKey(e: KeyboardEvent): void {
-    if (e.repeat) return;
+    const remote = remoteKey(e);
+    if (e.repeat && !(remote && /up|down|left|right/.test(remote))) return remote ? e.preventDefault() : undefined;
     this.audio.unlock();
-    if (e.code === 'Escape') {
-      if (this.tool.kind !== 'none') this.setTool({ kind: 'none' });
-      else this.togglePause();
-      return;
+    if (remote) {
+      if (remote === 'back' && !this.back()) return;
+      e.preventDefault();
+      return this.onRemote(remote);
     }
     if (e.code === 'KeyP') return this.togglePause();
     if (!this.canAct) return;
@@ -348,14 +370,133 @@ export class App {
       this.snap();
     } else if (e.code === 'KeyQ') this.toggleBroom();
     else if (e.code === 'KeyF') this.cycleSpeed();
-    else if (/^Digit[1-9]$/.test(e.code)) {
-      const i = Number(e.code[5]) - 1;
+    else if (/^Digit[1-9]$/.test(e.code) || /^[1-9]$/.test(e.key)) {
+      const i = Number(e.code[5] ?? e.key) - 1;
       const g = this.game!;
       if (g.level.conveyor) {
         const item = g.belt[i];
         if (item) this.pickBelt(item.uid, false);
       } else if (g.level.cards[i]) this.pick(g.level.cards[i]!, false);
     }
+  }
+
+  // ---------------------------------------------------------------- TV remote
+
+  private setRemote(on: boolean): void {
+    if (on === this.remote) return;
+    this.remote = on;
+    document.body.classList.toggle('remote', on);
+  }
+
+  private onRemote(key: RemoteKey): void {
+    if (key === 'back') return;
+    if (key === 'pause') return this.togglePause();
+    const first = !this.remote;
+    this.setRemote(true);
+    if (this.overlay) return key === 'speed' || key === 'snap' ? undefined : this.moveFocus(key, first);
+    if (!this.canAct) return;
+    if (key === 'speed') return this.cycleSpeed();
+    if (key === 'snap') return this.snap();
+    if (this.zone === 'bar') this.inBar(key);
+    else this.onField(key);
+    this.hover = this.zone === 'field' ? this.cursor : null;
+    this.mouse = { x: px(this.cursor.col + 0.5), y: py(this.cursor.row) - 40 };
+  }
+
+  private target(): Target {
+    const all = this.hud!.targets(this.game!);
+    return all[Math.min(this.aimAt, all.length - 1)]!;
+  }
+
+  private inBar(key: Exclude<RemoteKey, 'back' | 'pause'>): void {
+    const count = this.hud!.targets(this.game!).length;
+    this.aimAt = Math.min(this.aimAt, count - 1);
+    if (key === 'left') this.aimAt = (this.aimAt + count - 1) % count;
+    if (key === 'right') this.aimAt = (this.aimAt + 1) % count;
+    if (key === 'down') this.zone = 'field';
+    if (key !== 'ok') return;
+    const t = this.target();
+    if (t.kind === 'speed') return this.cycleSpeed();
+    if (t.kind === 'pause') return this.pause();
+    if (t.kind === 'snap') this.snap();
+    else {
+      this.setTool({ kind: 'none' });
+      if (t.kind === 'card') this.pick(t.ball, false);
+      else if (t.kind === 'belt') this.pickBelt(t.uid, false);
+      else this.toggleBroom();
+    }
+    this.zone = 'field';
+  }
+
+  private onField(key: Exclude<RemoteKey, 'back' | 'pause'>): void {
+    const g = this.game!;
+    const { rows } = g.level;
+    let { row, col } = this.cursor;
+    if (key === 'ok') {
+      if (this.tool.kind === 'none') this.zone = 'bar';
+      else this.use(row, col, false);
+      return;
+    }
+    if (key === 'left') col = Math.max(0, col - 1);
+    if (key === 'right') col = Math.min(COLS - 1, col + 1);
+    if (key === 'up') {
+      if (row === Math.min(...rows)) this.zone = 'bar';
+      else row--;
+    }
+    if (key === 'down') {
+      if (row < Math.max(...rows)) row++;
+      else if (g.charge >= FULL_CHARGE) {
+        this.aimAt = this.hud!.targets(g).findIndex((t) => t.kind === 'snap');
+        this.zone = 'bar';
+      }
+    }
+    this.cursor = { row, col };
+  }
+
+  private buttons(): HTMLElement[] {
+    return [...this.overlayLayer.querySelectorAll<HTMLElement>('button')].filter((b) => b.offsetParent);
+  }
+
+  private focusDefault(): void {
+    const el = this.overlayLayer.querySelector<HTMLElement>('.node.next, .btn.big') ?? this.buttons()[0];
+    el?.focus();
+  }
+
+  private moveFocus(key: Direction | 'ok', first: boolean): void {
+    const all = this.buttons();
+    const now = all.find((b) => b === document.activeElement);
+    if (!now || (first && key !== 'ok')) return this.focusDefault();
+    if (key === 'ok') return now.click();
+    const body = this.overlay!.querySelector<HTMLElement>('.body');
+    const scroll = body && !body.contains(now) && (key === 'up' ? body.scrollTop > 0 : key === 'down');
+    const next = all[nearest(now.getBoundingClientRect(), all.map((b) => b.getBoundingClientRect()), key)];
+    if (next && !(scroll && key === 'up')) {
+      next.focus({ preventScroll: true });
+      next.scrollIntoView({ block: 'nearest' });
+    } else if (scroll) body.scrollBy({ top: key === 'down' ? 276 : -276, behavior: 'smooth' });
+  }
+
+  /** One step back, as the Back button means it. False when only leaving the game is left. */
+  private back(): boolean {
+    switch (this.overlayId) {
+      case 'menu': return false;
+      case 'map': case 'album': case 'workshop': this.showMenu(); return true;
+      case 'intro': if (this.introEndless) this.showMenu(); else this.showMap(); return true;
+      case 'pause': this.resume(); return true;
+      case 'end': if (this.level?.endless) this.showMenu(); else this.showMap(); return true;
+      case 'boons': return true;
+      default:
+    }
+    if (this.tool.kind !== 'none') this.setTool({ kind: 'none' });
+    else if (this.remote && this.zone === 'bar') this.zone = 'field';
+    else this.pause();
+    return true;
+  }
+
+  /** Android sends Back as a step in the history, so there must be a step to take. */
+  private guardBack(): void {
+    if (this.overlayId === 'menu' || history.state === 'guard') return;
+    history.pushState('guard', '');
   }
 
   private cycleSpeed(): void {
@@ -367,10 +508,14 @@ export class App {
   // ---------------------------------------------------------------- flow
 
   private open(id: string, el: HTMLElement): void {
+    const same = id === this.overlayId ? this.buttons().indexOf(document.activeElement as HTMLElement) : -1;
     this.overlayId = id;
     this.overlay = el;
     this.overlayLayer.replaceChildren(el);
     document.body.dataset.screen = id;
+    if (!this.remote) return;
+    if (same >= 0) this.buttons()[same]?.focus();
+    else this.focusDefault();
   }
 
   private close(): void {
@@ -435,6 +580,7 @@ export class App {
 
   /** Level card with the new ball and the new enemy, then the fight. */
   showIntro(level: LevelDef): void {
+    this.introEndless = !!level.endless;
     this.open('intro', screens.intro(this, level));
   }
 
@@ -453,6 +599,10 @@ export class App {
     this.paused = false;
     this.acc = 0;
     this.endIn = 0;
+    this.zone = 'bar';
+    this.aimAt = 0;
+    this.cursor = { row: level.rows[Math.floor(level.rows.length / 2)]!, col: 0 };
+    this.hover = null;
     this.audio.intensity = 0;
     this.audio.play(level.world === 1 ? 'yard' : level.world === 2 ? 'night' : 'thaw');
     this.hud = new Hud(
